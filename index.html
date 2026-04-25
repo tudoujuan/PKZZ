@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>皮科之战 - 像素策略对战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            border: 4px solid #4a4a6a;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            background: #0f0f1a;
+        }
+
+        #gameCanvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        #ui > * {
+            pointer-events: auto;
+        }
+
+        #topBar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: rgba(20, 20, 40, 0.9);
+            border-bottom: 2px solid #4a4a6a;
+        }
+
+        #resources {
+            display: flex;
+            gap: 30px;
+        }
+
+        .resource {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .resource-icon {
+            width: 24px;
+            height: 24px;
+            image-rendering: pixelated;
+        }
+
+        #gameInfo {
+            display: flex;
+            gap: 20px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        #unitBar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px 20px;
+            background: rgba(20, 20, 40, 0.95);
+            border-top: 2px solid #4a4a6a;
+        }
+
+        .unit-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 10px;
+            background: linear-gradient(135deg, #2a2a4a 0%, #3a3a5a 100%);
+            border: 2px solid #5a5a7a;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 80px;
+        }
+
+        .unit-card:hover {
+            transform: translateY(-3px);
+            border-color: #00ffff;
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .unit-card.selected {
+            border-color: #ffff00;
+            box-shadow: 0 0 20px rgba(255, 255, 0, 0.5);
+            animation: pulse 1s infinite;
+        }
+
+        .unit-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .unit-preview {
+            width: 40px;
+            height: 40px;
+            image-rendering: pixelated;
+        }
+
+        .unit-name {
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .unit-cost {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            color: #ffd700;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .unit-stats {
+            color: #aaa;
+            font-size: 10px;
+        }
+
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 10, 30, 0.95);
+            z-index: 100;
+        }
+
+        #gameOverScreen {
+            display: none;
+        }
+
+        .game-title {
+            font-size: 48px;
+            color: #00ffff;
+            text-shadow: 0 0 20px #00ffff, 0 0 40px #0088ff;
+            margin-bottom: 20px;
+            animation: titleGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 20px #00ffff, 0 0 40px #0088ff; }
+            50% { text-shadow: 0 0 30px #00ffff, 0 0 60px #0088ff, 0 0 80px #00ffff; }
+        }
+
+        .game-subtitle {
+            font-size: 18px;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #00aaff 0%, #0066cc 100%);
+            border: 3px solid #00ccff;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 204, 255, 0.5);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #666 0%, #444 100%);
+            border-color: #888;
+        }
+
+        .result-text {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .result-text.victory {
+            color: #00ff00;
+            text-shadow: 0 0 20px #00ff00;
+        }
+
+        .result-text.defeat {
+            color: #ff0000;
+            text-shadow: 0 0 20px #ff0000;
+        }
+
+        .stats-text {
+            color: #aaa;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        #instructions {
+            max-width: 500px;
+            text-align: center;
+            color: #888;
+            font-size: 12px;
+            line-height: 1.8;
+            margin-top: 30px;
+        }
+
+        #healthBar {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 100px;
+        }
+
+        .health-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .health-label {
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .health-bar-bg {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .health-bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 8px;
+        }
+
+        .player-health .health-bar-fill {
+            background: linear-gradient(90deg, #00ff00, #88ff00);
+        }
+
+        .enemy-health .health-bar-fill {
+            background: linear-gradient(90deg, #ff0000, #ff4400);
+        }
+
+        #waveInfo {
+            position: absolute;
+            top: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #00ffff;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #levelSelect {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .level-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .level-btn {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #2a2a4a 0%, #3a3a5a 100%);
+            border: 2px solid #5a5a7a;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #fff;
+        }
+
+        .level-btn:hover {
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+
+        .level-btn.locked {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .level-btn.completed {
+            border-color: #00ff00;
+        }
+
+        .level-num {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .level-stars {
+            font-size: 10px;
+            color: #ffd700;
+        }
+
+        #tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ffff;
+            border-radius: 8px;
+            padding: 10px;
+            color: #fff;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 200;
+            max-width: 200px;
+            display: none;
+        }
+
+        #tooltip-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #00ffff;
+            margin-bottom: 5px;
+        }
+
+        #tooltip-content {
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="900" height="600"></canvas>
+        
+        <div id="ui">
+            <div id="topBar">
+                <div id="resources">
+                    <div class="resource">
+                        <span class="resource-icon">💰</span>
+                        <span id="gold">100</span>
+                    </div>
+                    <div class="resource">
+                        <span class="resource-icon">⚡</span>
+                        <span id="energy">100</span>
+                    </div>
+                </div>
+                <div id="gameInfo">
+                    <span>击杀: <span id="kills">0</span></span>
+                    <span>时间: <span id="time">0:00</span></span>
+                </div>
+            </div>
+
+            <div id="healthBar">
+                <div class="health-container player-health">
+                    <div class="health-label">我方基地</div>
+                    <div class="health-bar-bg">
+                        <div class="health-bar-fill" id="playerHealthBar" style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="health-container enemy-health">
+                    <div class="health-label">敌方基地</div>
+                    <div class="health-bar-bg">
+                        <div class="health-bar-fill" id="enemyHealthBar" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="waveInfo">第 1 波</div>
+
+            <div id="unitBar">
+                <div class="unit-card" data-unit="warrior">
+                    <div class="unit-preview">⚔️</div>
+                    <div class="unit-name">战士</div>
+                    <div class="unit-cost">💰 20</div>
+                    <div class="unit-stats">攻:10 血:50</div>
+                </div>
+                <div class="unit-card" data-unit="archer">
+                    <div class="unit-preview">🏹</div>
+                    <div class="unit-name">弓箭手</div>
+                    <div class="unit-cost">💰 30</div>
+                    <div class="unit-stats">攻:15 血:30</div>
+                </div>
+                <div class="unit-card" data-unit="mage">
+                    <div class="unit-preview">🔮</div>
+                    <div class="unit-name">法师</div>
+                    <div class="unit-cost">💰 50</div>
+                    <div class="unit-stats">攻:25 血:20</div>
+                </div>
+                <div class="unit-card" data-unit="tank">
+                    <div class="unit-preview">🛡️</div>
+                    <div class="unit-name">坦克</div>
+                    <div class="unit-cost">💰 60</div>
+                    <div class="unit-stats">攻:5 血:150</div>
+                </div>
+                <div class="unit-card" data-unit="healer">
+                    <div class="unit-preview">💚</div>
+                    <div class="unit-name">治疗师</div>
+                    <div class="unit-cost">💰 40</div>
+                    <div class="unit-stats">治:10 血:40</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="startScreen">
+            <h1 class="game-title">皮科之战</h1>
+            <p class="game-subtitle">像素策略对战游戏</p>
+            <button class="btn" id="startBtn">开始游戏</button>
+            <button class="btn btn-secondary" id="levelSelectBtn">选择关卡</button>
+            
+            <div id="levelSelect">
+                <div class="level-row">
+                    <div class="level-btn completed" data-level="1">
+                        <div class="level-num">1</div>
+                        <div class="level-stars">⭐⭐⭐</div>
+                    </div>
+                    <div class="level-btn" data-level="2">
+                        <div class="level-num">2</div>
+                        <div class="level-stars">⭐⭐⭐</div>
+                    </div>
+                    <div class="level-btn" data-level="3">
+                        <div class="level-num">3</div>
+                        <div class="level-stars">⭐⭐⭐</div>
+                    </div>
+                    <div class="level-btn locked" data-level="4">
+                        <div class="level-num">4</div>
+                        <div class="level-stars">🔒</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="instructions">
+                <p><strong>游戏说明：</strong></p>
+                <p>点击下方单位卡片选择兵种，然后在左侧区域点击部署</p>
+                <p>合理搭配兵种，消灭敌人，摧毁敌方基地获得胜利！</p>
+                <p>💰 金币每秒自动增加，击杀敌人也会获得金币</p>
+            </div>
+        </div>
+
+        <div id="gameOverScreen">
+            <h1 class="result-text" id="resultText">胜利!</h1>
+            <p class="stats-text">击杀数: <span id="finalKills">0</span> | 用时: <span id="finalTime">0:00</span></p>
+            <button class="btn" id="restartBtn">再来一局</button>
+            <button class="btn btn-secondary" id="menuBtn">返回菜单</button>
+        </div>
+
+        <div id="tooltip">
+            <div id="tooltip-title"></div>
+            <div id="tooltip-content"></div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
