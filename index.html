@@ -51,36 +51,37 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px 20px;
+            padding: 12px 40px;
             background: rgba(20, 20, 40, 0.9);
             border-bottom: 2px solid #4a4a6a;
         }
 
         #resources {
             display: flex;
-            gap: 30px;
+            gap: 50px;
         }
 
         .resource {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             color: #fff;
-            font-size: 16px;
+            font-size: 20px;
             font-weight: bold;
         }
 
         .resource-icon {
-            width: 24px;
-            height: 24px;
+            width: 28px;
+            height: 28px;
             image-rendering: pixelated;
+            font-size: 24px;
         }
 
         #gameInfo {
             display: flex;
-            gap: 20px;
+            gap: 35px;
             color: #fff;
-            font-size: 14px;
+            font-size: 18px;
         }
 
         #unitBar {
@@ -90,8 +91,8 @@
             width: 100%;
             display: flex;
             justify-content: center;
-            gap: 15px;
-            padding: 15px 20px;
+            gap: 20px;
+            padding: 18px 25px;
             background: rgba(20, 20, 40, 0.95);
             border-top: 2px solid #4a4a6a;
         }
@@ -100,25 +101,25 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 5px;
-            padding: 10px;
+            gap: 6px;
+            padding: 12px 15px;
             background: linear-gradient(135deg, #2a2a4a 0%, #3a3a5a 100%);
             border: 2px solid #5a5a7a;
-            border-radius: 8px;
+            border-radius: 10px;
             cursor: pointer;
             transition: all 0.2s ease;
-            min-width: 80px;
+            min-width: 100px;
         }
 
         .unit-card:hover {
-            transform: translateY(-3px);
+            transform: translateY(-4px);
             border-color: #00ffff;
-            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+            box-shadow: 0 6px 18px rgba(0, 255, 255, 0.4);
         }
 
         .unit-card.selected {
             border-color: #ffff00;
-            box-shadow: 0 0 20px rgba(255, 255, 0, 0.5);
+            box-shadow: 0 0 25px rgba(255, 255, 0, 0.6);
             animation: pulse 1s infinite;
         }
 
@@ -129,33 +130,37 @@
 
         @keyframes pulse {
             0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-5px); }
+            50% { transform: translateY(-6px); }
         }
 
         .unit-preview {
-            width: 40px;
-            height: 40px;
+            width: 48px;
+            height: 48px;
             image-rendering: pixelated;
+            font-size: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .unit-name {
             color: #fff;
-            font-size: 12px;
+            font-size: 14px;
             font-weight: bold;
         }
 
         .unit-cost {
             display: flex;
             align-items: center;
-            gap: 3px;
+            gap: 4px;
             color: #ffd700;
-            font-size: 11px;
+            font-size: 13px;
             font-weight: bold;
         }
 
         .unit-stats {
             color: #aaa;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         #startScreen, #gameOverScreen {
@@ -255,39 +260,39 @@
 
         #healthBar {
             position: absolute;
-            top: 70px;
+            top: 75px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
-            gap: 100px;
+            gap: 180px;
         }
 
         .health-container {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 5px;
+            gap: 6px;
         }
 
         .health-label {
             color: #fff;
-            font-size: 12px;
+            font-size: 16px;
             font-weight: bold;
         }
 
         .health-bar-bg {
-            width: 200px;
-            height: 20px;
+            width: 280px;
+            height: 24px;
             background: #333;
             border: 2px solid #555;
-            border-radius: 10px;
+            border-radius: 12px;
             overflow: hidden;
         }
 
         .health-bar-fill {
             height: 100%;
             transition: width 0.3s ease;
-            border-radius: 8px;
+            border-radius: 10px;
         }
 
         .player-health .health-bar-fill {
@@ -300,11 +305,11 @@
 
         #waveInfo {
             position: absolute;
-            top: 110px;
+            top: 115px;
             left: 50%;
             transform: translateX(-50%);
             color: #00ffff;
-            font-size: 14px;
+            font-size: 18px;
             font-weight: bold;
             text-shadow: 0 0 10px #00ffff;
         }

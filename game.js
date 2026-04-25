@@ -50,7 +50,7 @@ class PicoBattleGame {
                 damage: 10,
                 attackRange: 35,
                 attackSpeed: 1,
-                moveSpeed: 1.5,
+                moveSpeed: 3.5,
                 color: '#4a9eff',
                 secondaryColor: '#2a6ecc',
                 size: 16,
@@ -65,7 +65,7 @@ class PicoBattleGame {
                 damage: 15,
                 attackRange: 200,
                 attackSpeed: 0.8,
-                moveSpeed: 1.8,
+                moveSpeed: 4.0,
                 color: '#7cfc00',
                 secondaryColor: '#4a9c00',
                 size: 14,
@@ -80,7 +80,7 @@ class PicoBattleGame {
                 damage: 25,
                 attackRange: 180,
                 attackSpeed: 0.5,
-                moveSpeed: 1.2,
+                moveSpeed: 2.8,
                 color: '#ff69b4',
                 secondaryColor: '#cc4488',
                 size: 15,
@@ -96,7 +96,7 @@ class PicoBattleGame {
                 damage: 5,
                 attackRange: 40,
                 attackSpeed: 0.8,
-                moveSpeed: 0.8,
+                moveSpeed: 2.0,
                 color: '#ffa500',
                 secondaryColor: '#cc8400',
                 size: 22,
@@ -114,7 +114,7 @@ class PicoBattleGame {
                 healRange: 120,
                 attackSpeed: 1,
                 healSpeed: 0.8,
-                moveSpeed: 1.4,
+                moveSpeed: 3.0,
                 color: '#00ff88',
                 secondaryColor: '#00cc66',
                 size: 14,
@@ -282,10 +282,11 @@ class PicoBattleGame {
         if (this.selectedUnit) {
             const x = this.mouseX;
             const y = this.mouseY;
+            const cost = this.unitTypes[this.selectedUnit].cost;
             
-            if (this.isInPlayerSpawnZone(x, y)) {
+            if (this.isInPlayerSpawnZone(x, y) && this.gold >= cost) {
                 this.spawnUnit(this.selectedUnit, x, y, 'player');
-                this.gold -= this.unitTypes[this.selectedUnit].cost;
+                this.gold = Math.max(0, this.gold - cost);
                 this.updateUI();
                 this.updateUnitCards();
             }
@@ -370,9 +371,9 @@ class PicoBattleGame {
         });
     }
 
-    createProjectile(fromX, fromY, toX, toY, damage, color, isAoe = false, aoeRadius = 0) {
+    createProjectile(fromX, fromY, toX, toY, damage, color, ownerTeam, isAoe = false, aoeRadius = 0) {
         const angle = Math.atan2(toY - fromY, toX - fromX);
-        const speed = 8;
+        const speed = 10;
         
         this.projectiles.push({
             x: fromX,
@@ -383,7 +384,8 @@ class PicoBattleGame {
             targetY: toY,
             damage: damage,
             color: color,
-            size: 5,
+            size: 6,
+            ownerTeam: ownerTeam,
             isAoe: isAoe,
             aoeRadius: aoeRadius,
             trail: []
@@ -554,6 +556,7 @@ class PicoBattleGame {
                 target.x, target.y,
                 attacker.damage,
                 attacker.color,
+                attacker.team,
                 isAoe,
                 attacker.aoeRadius || 0
             );
@@ -585,44 +588,46 @@ class PicoBattleGame {
             proj.x += proj.vx;
             proj.y += proj.vy;
 
-            const distToTarget = Math.sqrt(
-                (proj.x - proj.targetX) ** 2 +
-                (proj.y - proj.targetY) ** 2
-            );
+            const enemyUnits = proj.ownerTeam === 'player' ? this.enemyUnits : this.playerUnits;
+            let hitUnit = null;
 
-            if (distToTarget < 10 || proj.x < 0 || proj.x > this.width || proj.y < 0 || proj.y > this.height) {
-                if (distToTarget < 10) {
-                    if (proj.isAoe) {
-                        this.createExplosion(proj.x, proj.y, proj.color, proj.aoeRadius);
-                        const allUnits = [...this.playerUnits, ...this.enemyUnits];
-                        for (const unit of allUnits) {
-                            const dist = this.distance(proj, unit);
-                            if (dist <= proj.aoeRadius) {
-                                unit.health -= proj.damage;
-                                this.createDamageEffect(unit.x, unit.y, proj.damage);
-                            }
-                        }
-                    } else {
-                        const targetTeam = this.isEnemyArea(proj.x) ? 'enemy' : 'player';
-                        const units = targetTeam === 'enemy' ? this.enemyUnits : this.playerUnits;
-                        
-                        for (const unit of units) {
-                            const dist = this.distance(proj, unit);
-                            if (dist <= unit.size + proj.size) {
-                                unit.health -= proj.damage;
-                                this.createDamageEffect(unit.x, unit.y, proj.damage);
-                                break;
-                            }
+            for (const unit of enemyUnits) {
+                const dist = this.distance(proj, unit);
+                if (dist <= unit.size + proj.size + 5) {
+                    hitUnit = unit;
+                    break;
+                }
+            }
+
+            if (proj.isAoe) {
+                const distToTarget = Math.sqrt(
+                    (proj.x - proj.targetX) ** 2 +
+                    (proj.y - proj.targetY) ** 2
+                );
+                if (distToTarget < 15 || hitUnit) {
+                    this.createExplosion(proj.x, proj.y, proj.color, proj.aoeRadius);
+                    for (const unit of enemyUnits) {
+                        const dist = this.distance(proj, unit);
+                        if (dist <= proj.aoeRadius) {
+                            unit.health -= proj.damage;
+                            this.createDamageEffect(unit.x, unit.y, proj.damage);
                         }
                     }
+                    this.projectiles.splice(i, 1);
+                    continue;
                 }
+            } else if (hitUnit) {
+                hitUnit.health -= proj.damage;
+                this.createDamageEffect(hitUnit.x, hitUnit.y, proj.damage);
+                this.projectiles.splice(i, 1);
+                continue;
+            }
+
+            if (proj.x < -20 || proj.x > this.width + 20 || 
+                proj.y < -20 || proj.y > this.height + 20) {
                 this.projectiles.splice(i, 1);
             }
         }
-    }
-
-    isEnemyArea(x) {
-        return x > this.width / 2;
     }
 
     updateParticles(dt) {
