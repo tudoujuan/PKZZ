@@ -50,7 +50,7 @@ class PicoBattleGame {
                 damage: 10,
                 attackRange: 35,
                 attackSpeed: 1,
-                moveSpeed: 3.5,
+                moveSpeed: 6.5,
                 color: '#4a9eff',
                 secondaryColor: '#2a6ecc',
                 size: 16,
@@ -65,7 +65,7 @@ class PicoBattleGame {
                 damage: 15,
                 attackRange: 200,
                 attackSpeed: 0.8,
-                moveSpeed: 4.0,
+                moveSpeed: 7.5,
                 color: '#7cfc00',
                 secondaryColor: '#4a9c00',
                 size: 14,
@@ -80,7 +80,7 @@ class PicoBattleGame {
                 damage: 25,
                 attackRange: 180,
                 attackSpeed: 0.5,
-                moveSpeed: 2.8,
+                moveSpeed: 5.0,
                 color: '#ff69b4',
                 secondaryColor: '#cc4488',
                 size: 15,
@@ -96,7 +96,7 @@ class PicoBattleGame {
                 damage: 5,
                 attackRange: 40,
                 attackSpeed: 0.8,
-                moveSpeed: 2.0,
+                moveSpeed: 4.0,
                 color: '#ffa500',
                 secondaryColor: '#cc8400',
                 size: 22,
@@ -114,7 +114,7 @@ class PicoBattleGame {
                 healRange: 120,
                 attackSpeed: 1,
                 healSpeed: 0.8,
-                moveSpeed: 3.0,
+                moveSpeed: 5.5,
                 color: '#00ff88',
                 secondaryColor: '#00cc66',
                 size: 14,
@@ -822,9 +822,19 @@ class PicoBattleGame {
         this.ctx.setLineDash([]);
 
         this.ctx.fillStyle = '#00ff66';
-        this.ctx.font = 'bold 14px Courier New';
+        this.ctx.font = 'bold 18px Courier New';
         this.ctx.textAlign = 'center';
-        this.ctx.fillText('部署区域', zone.x + zone.width / 2, zone.y + 25);
+        this.ctx.textBaseline = 'middle';
+        
+        const text = '部署区域';
+        const centerX = zone.x + zone.width / 2;
+        const centerY = zone.y + zone.height / 2;
+        const lineHeight = 28;
+        const startY = centerY - ((text.length - 1) * lineHeight) / 2;
+        
+        for (let i = 0; i < text.length; i++) {
+            this.ctx.fillText(text[i], centerX, startY + i * lineHeight);
+        }
     }
 
     drawBases() {
